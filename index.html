@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QBK Endgame</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100dvh;
+        }
+        h1 {
+            font-size: 1.12rem;
+            margin: 3px 0;
+            color: #fff;
+        }
+        .subtitle {
+            font-size: 0.72rem;
+            color: #888;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 4px;
+            width: 92vw;
+            max-width: 380px;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.73rem;
+            margin-bottom: 8px;
+        }
+        .val { font-weight: bold; color: #2a9d8f; }
+        .val.warn { color: #ffb703; }
+        .val.danger { color: #f87171; }
+        .val.sky { color: #38bdf8; }
+        .val.trap { color: #f472b6; }
+        .val.under { color: #4ade80; }
+
+        .board-wrapper {
+            background: #242424;
+            padding: 8px 12px 6px 6px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            margin-bottom: 8px;
+            border: 1px solid #333;
+        }
+        .board-middle { display: flex; align-items: stretch; }
+        .rank-labels {
+            display: grid;
+            grid-template-rows: repeat(8, 1fr);
+            padding-right: 6px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #888;
+        }
+        .rank-labels div { display: flex; align-items: center; justify-content: center; }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 2px;
+            width: 82vw;
+            max-width: 344px;
+            height: 82vw;
+            max-height: 344px;
+            background-color: #1a1a1a;
+            padding: 2px;
+            border-radius: 4px;
+        }
+        .file-labels {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            padding-left: 18px;
+            padding-top: 5px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #888;
+            text-align: center;
+        }
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            cursor: pointer;
+            position: relative;
+            border-radius: 2px;
+            touch-action: manipulation;
+        }
+        .cell.light { background-color: #f0d9b5; }
+        .cell.dark { background-color: #b58863; }
+        .cell.selected {
+            box-shadow: inset 0 0 0 3px #38bdf8;
+            background-color: #fde68a !important;
+        }
+        .cell.in-check {
+            box-shadow: inset 0 0 0 3px #ef4444;
+        }
+        .cell.rec-from {
+            box-shadow: inset 0 0 0 3px #f59e0b;
+        }
+        .cell.rec-to {
+            box-shadow: inset 0 0 0 3px #38bdf8;
+            background-color: rgba(56, 189, 248, 0.25) !important;
+        }
+        .cell.valid-move::after {
+            content: '';
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: rgba(42, 157, 143, 0.9);
+            box-shadow: 0 0 6px rgba(42, 157, 143, 0.9);
+        }
+        .piece-white {
+            color: #ffffff;
+            text-shadow: 0 0 3px #000, 0 1px 2px #000;
+        }
+        .piece-black {
+            color: #111827;
+            text-shadow: 0 0 2px rgba(255,255,255,0.45);
+        }
+
+        #message {
+            width: 92vw;
+            max-width: 380px;
+            min-height: 2.3rem;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #ffb703;
+            line-height: 1.35;
+            margin-bottom: 6px;
+        }
+        #review-box {
+            display: none;
+            width: 92vw;
+            max-width: 380px;
+            background: #17202a;
+            border: 1px solid #38bdf8;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.76rem;
+            color: #e0f2fe;
+            margin-bottom: 8px;
+            text-align: center;
+            line-height: 1.4;
+        }
+        .btn-row {
+            display: flex;
+            gap: 6px;
+            width: 92vw;
+            max-width: 380px;
+        }
+        button.btn {
+            flex: 1;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 4px;
+            font-size: 0.78rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: #333;
+            color: #fff;
+        }
+        button.btn.primary { background: #2a9d8f; }
+        button.btn.guide-on {
+            background: #1b332f;
+            border: 1px solid #2a9d8f;
+            color: #4ade80;
+        }
+        button.btn.review-on {
+            background: #0284c7;
+            color: #fff;
+        }
+        button.btn:disabled { opacity: 0.45; cursor: default; }
+    </style>
+</head>
+<body>
+
+    <h1><span>♕♗♔</span> QBK Endgame</h1>
+    <div class="subtitle">クイーン＋ビショップで黒キングを詰ませ（ステイルメイト厳禁）</div>
+
+    <div class="info-panel">
+        <div>手数: <span id="move-count" class="val">0</span></div>
+        <div>目標: <span id="target-mate" class="val warn">#--</span></div>
+        <div>相手: <span id="opp-rank" class="val trap">???</span></div>
+        <div>今日: <span id="today-plays" class="val sky">0</span>回</div>
+        <div>ベスト差: <span id="today-best-diff" class="val">--</span></div>
+    </div>
+
+    <div class="board-wrapper">
+        <div class="board-middle">
+            <div id="rank-labels" class="rank-labels"></div>
+            <div id="board" class="board"></div>
+        </div>
+        <div id="file-labels" class="file-labels"></div>
+    </div>
+
+    <div id="message">目標手数以内で黒キングを詰ませ！</div>
+    <div id="review-box"></div>
+
+    <div class="btn-row">
+        <button id="guide-btn" class="btn" onclick="toggleGuide()">ガイド: OFF</button>
+        <button id="review-btn" class="btn" onclick="togglePostGameReview()" disabled>💡 推奨手</button>
+        <button class="btn primary" onclick="initGame(true)">新しい対局</button>
+    </div>
+
+    <script>
+        const SIZE = 8;
+        const FILES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+        const OPPONENTS = [
+            { id: 'BEGINNER', label: '初心者', trapWeight: 0.15, centerWeight: 0.4, mobilityWeight: 0.6, randomNoise: 3.5 },
+            { id: 'INTERMEDIATE', label: '中級者', trapWeight: 0.65, centerWeight: 1.2, mobilityWeight: 1.5, randomNoise: 1.2 },
+            { id: 'ADVANCED', label: '上級者', trapWeight: 1.4, centerWeight: 1.8, mobilityWeight: 2.4, randomNoise: 0.25 }
+        ];
+
+        let pieces = [];
+        let selectedId = null;
+        let validMovesCache = [];
+        let moveCount = 0;
+        let targetMate = 6;
+        let showGuide = false;
+        let gameOver = false;
+        let historyStack = [];
+        let opponent = OPPONENTS[1];
+        let trapAttempts = 0;
+
+        let showingReview = false;
+        let lastSuggestion = null;
+
+        const boardEl = document.getElementById('board');
+        const rankLabelsEl = document.getElementById('rank-labels');
+        const fileLabelsEl = document.getElementById('file-labels');
+        const moveCountEl = document.getElementById('move-count');
+        const targetMateEl = document.getElementById('target-mate');
+        const oppRankEl = document.getElementById('opp-rank');
+        const todayPlaysEl = document.getElementById('today-plays');
+        const todayBestDiffEl = document.getElementById('today-best-diff');
+        const messageEl = document.getElementById('message');
+        const reviewBoxEl = document.getElementById('review-box');
+        const guideBtn = document.getElementById('guide-btn');
+        const reviewBtn = document.getElementById('review-btn');
+
+        function toCoord(r, c) {
+            return `${FILES[c]}${8 - r}`;
+        }
+
+        function pieceIcon(type, color) {
+            if (type === 'K') return color === 'w' ? '♔' : '♚';
+            if (type === 'Q') return '♕';
+            return '♗';
+        }
+
+        function formatGolfDiff(diff) {
+            if (diff === 0) return '±0';
+            return diff > 0 ? `+${diff}` : `${diff}`;
+        }
+
+        function initCoordinates() {
+            rankLabelsEl.innerHTML = '';
+            fileLabelsEl.innerHTML = '';
+            for (let r = 8; r >= 1; r--) {
+                const d = document.createElement('div');
+                d.textContent = r;
+                rankLabelsEl.appendChild(d);
+            }
+            for (let c = 0; c < 8; c++) {
+                const d = document.createElement('div');
+                d.textContent = FILES[c];
+                fileLabelsEl.appendChild(d);
+            }
+        }
+
+        function getTodayStr() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function getTodayPlays() {
+            return parseInt(localStorage.getItem(`qbk_mate_plays_${getTodayStr()}`) || '0', 10);
+        }
+
+        function incrementTodayPlays() {
+            const next = getTodayPlays() + 1;
+            localStorage.setItem(`qbk_mate_plays_${getTodayStr()}`, String(next));
+            todayPlaysEl.textContent = next;
+        }
+
+        function getTodayBestDiff() {
+            const raw = localStorage.getItem(`qbk_mate_best_diff_${getTodayStr()}`);
+            return raw !== null ? parseInt(raw, 10) : null;
+        }
+
+        function updateTodayBestDisplay() {
+            const best = getTodayBestDiff();
+            todayBestDiffEl.classList.remove('under', 'warn', 'danger');
+            if (best === null) {
+                todayBestDiffEl.textContent = '--';
+                return;
+            }
+            todayBestDiffEl.textContent = formatGolfDiff(best);
+            if (best < 0) todayBestDiffEl.classList.add('under');
+            else if (best === 0) todayBestDiffEl.classList.add('warn');
+            else todayBestDiffEl.classList.add('danger');
+        }
+
+        function clonePieces(list) {
+            return list.map(p => ({ ...p }));
+        }
+
+        function getPieceAt(list, r, c) {
+            return list.find(p => p.r === r && p.c === c) || null;
+        }
+
+        function inBounds(r, c) {
+            return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+        }
+
+        function isRayAttacked(list, p, targetR, targetC, dirs) {
+            for (const [dr, dc] of dirs) {
+                let nr = p.r + dr;
+                let nc = p.c + dc;
+                while (inBounds(nr, nc)) {
+                    if (nr === targetR && nc === targetC) return true;
+                    if (getPieceAt(list, nr, nc)) break;
+                    nr += dr;
+                    nc += dc;
+                }
+            }
+            return false;
+        }
+
+        function isSquareAttackedBy(list, targetR, targetC, attackerColor) {
+            const diagDirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+            const orthoDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+            const queenDirs = [...diagDirs, ...orthoDirs];
+
+            for (const p of list) {
+                if (p.color !== attackerColor) continue;
+                if (p.type === 'K') {
+                    if (Math.abs(p.r - targetR) <= 1 && Math.abs(p.c - targetC) <= 1) return true;
+                } else if (p.type === 'B') {
+                    if (isRayAttacked(list, p, targetR, targetC, diagDirs)) return true;
+                } else if (p.type === 'Q') {
+                    if (isRayAttacked(list, p, targetR, targetC, queenDirs)) return true;
+                }
+            }
+            return false;
+        }
+
+        function isKingInCheck(list, color) {
+            const king = list.find(p => p.type === 'K' && p.color === color);
+            if (!king) return false;
+            const enemy = color === 'w' ? 'b' : 'w';
+            return isSquareAttackedBy(list, king.r, king.c, enemy);
+        }
+
+        function getPseudoLegalMoves(list, piece) {
+            const moves = [];
+            if (piece.type === 'K') {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (dr === 0 && dc === 0) continue;
+                        const nr = piece.r + dr;
+                        const nc = piece.c + dc;
+                        if (!inBounds(nr, nc)) continue;
+                        const occ = getPieceAt(list, nr, nc);
+                        if (!occ || occ.color !== piece.color) moves.push([nr, nc]);
+                    }
+                }
+            } else {
+                const dirs = piece.type === 'B'
+                    ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+                    : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+                for (const [dr, dc] of dirs) {
+                    let nr = piece.r + dr;
+                    let nc = piece.c + dc;
+                    while (inBounds(nr, nc)) {
+                        const occ = getPieceAt(list, nr, nc);
+                        if (!occ) {
+                            moves.push([nr, nc]);
+                        } else {
+                            if (occ.color !== piece.color) moves.push([nr, nc]);
+                            break;
+                        }
+                        nr += dr;
+                        nc += dc;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function getLegalMovesForPiece(list, piece) {
+            const pseudo = getPseudoLegalMoves(list, piece);
+            const legal = [];
+            for (const [nr, nc] of pseudo) {
+                const next = clonePieces(list);
+                const moving = next.find(p => p.id === piece.id);
+                moving.r = nr;
+                moving.c = nc;
+                if (!isKingInCheck(next, piece.color)) {
+                    legal.push([nr, nc]);
+                }
+            }
+            return legal;
+        }
+
+        function getAllLegalMoves(list, color) {
+            const all = [];
+            for (const p of list) {
+                if (p.color !== color) continue;
+                const ms = getLegalMovesForPiece(list, p);
+                for (const [nr, nc] of ms) {
+                    all.push({ pieceId: p.id, r: nr, c: nc });
+                }
+            }
+            return all;
+        }
+
+        // QBK用の目標手数（目安）を算出
+        function estimateTargetMate(list) {
+            const wk = list.find(p => p.type === 'K' && p.color === 'w');
+            const bk = list.find(p => p.type === 'K' && p.color === 'b');
+            const wMoves = getAllLegalMoves(list, 'w');
+
+            for (const m of wMoves) {
+                const next = clonePieces(list);
+                const p = next.find(item => item.id === m.pieceId);
+                p.r = m.r; p.c = m.c;
+                if (getAllLegalMoves(next, 'b').length === 0 && isKingInCheck(next, 'b')) {
+                    return 1;
+                }
+            }
+
+            const edgeDist = Math.min(bk.r, 7 - bk.r, bk.c, 7 - bk.c);
+            const kingDist = Math.max(Math.abs(wk.r - bk.r), Math.abs(wk.c - bk.c));
+            const est = Math.round(2 + edgeDist * 1.3 + kingDist * 0.65);
+            return Math.min(9, Math.max(3, est));
+        }
+
+        function evaluateWhitePosition(list) {
+            const wk = list.find(p => p.type === 'K' && p.color === 'w');
+            const bk = list.find(p => p.type === 'K' && p.color === 'b');
+            const bMoves = getAllLegalMoves(list, 'b');
+            const inCheck = isKingInCheck(list, 'b');
+
+            if (bMoves.length === 0) {
+                return inCheck ? 100000 : -50000;
+            }
+
+            const edgeDist = Math.min(bk.r, 7 - bk.r, bk.c, 7 - bk.c);
+            const kingDist = Math.abs(wk.r - bk.r) + Math.abs(wk.c - bk.c);
+
+            let score = 0;
+            score += (3 - edgeDist) * 24;
+            score += (14 - kingDist) * 6;
+            score -= bMoves.length * 14;
+            if (inCheck) score += 22;
+            return score;
+        }
+
+        function computePostGameSuggestion(list, wasStalemate) {
+            const wMoves = getAllLegalMoves(list, 'w');
+            if (wMoves.length === 0) return null;
+
+            let bestMove = null;
+            let bestScore = -Infinity;
+
+            for (const m of wMoves) {
+                const next = clonePieces(list);
+                const p = next.find(item => item.id === m.pieceId);
+                const fromR = p.r, fromC = p.c;
+                p.r = m.r; p.c = m.c;
+
+                const bMoves = getAllLegalMoves(next, 'b');
+                const bCheck = isKingInCheck(next, 'b');
+
+                if (bMoves.length === 0 && bCheck) {
+                    return {
+                        fromR, fromC, toR: m.r, toC: m.c,
+                        notation: `${pieceIcon(p.type, 'w')}${toCoord(m.r, m.c)}#`,
+                        mateText: '1手詰め！'
+                    };
+                }
+
+                let worstForWhite = Infinity;
+                let foundMateIn2 = false;
+                const sampleBMoves = bMoves.slice(0, 6);
+
+                if (sampleBMoves.length === 0) {
+                    worstForWhite = bCheck ? 100000 : -50000;
+                } else {
+                    for (const bm of sampleBMoves) {
+                        const afterB = clonePieces(next);
+                        const bk = afterB.find(item => item.id === bm.pieceId);
+                        bk.r = bm.r; bk.c = bm.c;
+
+                        const wReplies = getAllLegalMoves(afterB, 'w');
+                        let bestReplyScore = -Infinity;
+                        for (const rm of wReplies.slice(0, 14)) {
+                            const afterW = clonePieces(afterB);
+                            const rp = afterW.find(item => item.id === rm.pieceId);
+                            rp.r = rm.r; rp.c = rm.c;
+                            const rBMoves = getAllLegalMoves(afterW, 'b');
+                            const rBCheck = isKingInCheck(afterW, 'b');
+                            if (rBMoves.length === 0 && rBCheck) {
+                                foundMateIn2 = true;
+                                bestReplyScore = 90000;
+                                break;
+                            }
+                            const sc = evaluateWhitePosition(afterW);
+                            if (sc > bestReplyScore) bestReplyScore = sc;
+                        }
+                        if (bestReplyScore < worstForWhite) worstForWhite = bestReplyScore;
+                    }
+                }
+
+                if (worstForWhite > bestScore) {
+                    bestScore = worstForWhite;
+                    bestMove = {
+                        fromR, fromC, toR: m.r, toC: m.c,
+                        notation: `${pieceIcon(p.type, 'w')}${toCoord(m.r, m.c)}`,
+                        mateText: foundMateIn2 ? '約2手詰め目安' : '追い込み継続（3手以上目安）'
+                    };
+                }
+            }
+
+            if (bestMove && wasStalemate) {
+                bestMove.mateText = `ステイルメイト回避 → ${bestMove.mateText}`;
+            }
+            return bestMove;
+        }
+
+        function randEmptySquare(usedSet) {
+            while (true) {
+                const r = Math.floor(Math.random() * SIZE);
+                const c = Math.floor(Math.random() * SIZE);
+                const key = `${r},${c}`;
+                if (!usedSet.has(key)) {
+                    usedSet.add(key);
+                    return [r, c];
+                }
+            }
+        }
+
+        function initGame(countAsPlay = true) {
+            moveCount = 0;
+            selectedId = null;
+            validMovesCache = [];
+            gameOver = false;
+            historyStack = [];
+            trapAttempts = 0;
+            showingReview = false;
+            lastSuggestion = null;
+            reviewBtn.disabled = true;
+            reviewBtn.classList.remove('review-on');
+            reviewBoxEl.style.display = 'none';
+
+            opponent = OPPONENTS[Math.floor(Math.random() * OPPONENTS.length)];
+            oppRankEl.textContent = '???';
+
+            let setup = [];
+            let attempts = 0;
+            while (attempts < 200) {
+                attempts++;
+                const used = new Set();
+                const bkR = 2 + Math.floor(Math.random() * 4);
+                const bkC = 2 + Math.floor(Math.random() * 4);
+                used.add(`${bkR},${bkC}`);
+
+                const [wkR, wkC] = randEmptySquare(used);
+                if (Math.max(Math.abs(wkR - bkR), Math.abs(wkC - bkC)) <= 1) continue;
+
+                const [qR, qC] = randEmptySquare(used);
+                const [bR, bC] = randEmptySquare(used);
+
+                const cand = [
+                    { id: 'wk', type: 'K', color: 'w', r: wkR, c: wkC },
+                    { id: 'wq', type: 'Q', color: 'w', r: qR, c: qC },
+                    { id: 'wb', type: 'B', color: 'w', r: bR, c: bC },
+                    { id: 'bk', type: 'K', color: 'b', r: bkR, c: bkC }
+                ];
+
+                if (!isKingInCheck(cand, 'b') && getAllLegalMoves(cand, 'b').length >= 3) {
+                    setup = cand;
+                    break;
+                }
+            }
+
+            pieces = setup;
+            targetMate = estimateTargetMate(pieces);
+            todayPlaysEl.textContent = getTodayPlays();
+            if (countAsPlay) incrementTodayPlays();
+            updateTodayBestDisplay();
+            updatePressureDisplay();
+
+            messageEl.textContent = `目標 #${targetMate}（目安）以内で詰ませ！ステイルメイト注意`;
+            renderBoard();
+        }
+
+        function updatePressureDisplay() {
+            moveCountEl.textContent = moveCount;
+            const rem = targetMate - moveCount;
+            targetMateEl.classList.remove('under', 'warn', 'danger');
+            targetMateEl.textContent = `#${targetMate} (残${rem})`;
+            if (rem <= 0) {
+                targetMateEl.classList.add('danger');
+            } else if (rem <= 1) {
+                targetMateEl.classList.add('warn');
+            } else {
+                targetMateEl.classList.add('under');
+            }
+        }
+
+        function toggleGuide() {
+            showGuide = !showGuide;
+            guideBtn.textContent = showGuide ? 'ガイド: ON' : 'ガイド: OFF';
+            guideBtn.classList.toggle('guide-on', showGuide);
+            renderBoard();
+        }
+
+        function togglePostGameReview() {
+            if (!gameOver) return;
+            showingReview = !showingReview;
+            reviewBtn.classList.toggle('review-on', showingReview);
+
+            if (showingReview) {
+                const basePieces = historyStack.length > 0 ? historyStack[historyStack.length - 1].pieces : pieces;
+                const wasStalemate = messageEl.textContent.includes('STALEMATE');
+                const sug = computePostGameSuggestion(basePieces, wasStalemate);
+                lastSuggestion = sug;
+
+                if (sug) {
+                    reviewBoxEl.innerHTML = `<strong>【終局後レビュー（直前局面から）】</strong><br>推奨手: <strong>${sug.notation}</strong>（${toCoord(sug.fromR, sug.fromC)} → ${toCoord(sug.toR, sug.toC)}） / ${sug.mateText}`;
+                } else {
+                    reviewBoxEl.innerHTML = `<strong>【終局後レビュー】</strong><br>メイト達成（#0）！お疲れさまでした。`;
+                }
+                reviewBoxEl.style.display = 'block';
+            } else {
+                lastSuggestion = null;
+                reviewBoxEl.style.display = 'none';
+            }
+            renderBoard();
+        }
+
+        function scoreBlackMove(beforeList, afterList, opp) {
+            const bk = afterList.find(p => p.type === 'K' && p.color === 'b');
+            const bMoves = getAllLegalMoves(afterList, 'b');
+            const inCheck = isKingInCheck(afterList, 'b');
+
+            let score = 0;
+            if (!inCheck && bMoves.length === 0) {
+                score += 100 * opp.trapWeight;
+            } else if (!inCheck && bMoves.length === 1) {
+                score += 18 * opp.trapWeight;
+            }
+            score += bMoves.length * 4 * opp.mobilityWeight;
+            const distCenter = Math.abs(bk.r - 3.5) + Math.abs(bk.c - 3.5);
+            score += (7 - distCenter) * 2.5 * opp.centerWeight;
+            score += (Math.random() - 0.5) * 12 * opp.randomNoise;
+            return score;
+        }
+
+        function onGameEnded(text, isMate) {
+            gameOver = true;
+            oppRankEl.textContent = opponent.label;
+            messageEl.textContent = text;
+            reviewBtn.disabled = false;
+
+            const basePieces = historyStack.length > 0 ? historyStack[historyStack.length - 1].pieces : pieces;
+            const sug = computePostGameSuggestion(basePieces, !isMate);
+            if (isMate) {
+                const diff = moveCount - targetMate;
+                reviewBoxEl.innerHTML = `<strong>【メイト達成】</strong><br>目標#${targetMate} → 実績${moveCount}手（スコア ${formatGolfDiff(diff)}）`;
+            } else if (sug) {
+                reviewBoxEl.innerHTML = `<strong>【ステイルメイト振り返り】</strong><br>直前の推奨手: <strong>${sug.notation}</strong>（${toCoord(sug.fromR, sug.fromC)} → ${toCoord(sug.toR, sug.toC)}） / ${sug.mateText}`;
+            }
+            reviewBoxEl.style.display = 'block';
+        }
+
+        function executeBlackTurn() {
+            const bMoves = getAllLegalMoves(pieces, 'b');
+            const inCheck = isKingInCheck(pieces, 'b');
+
+            if (bMoves.length === 0) {
+                if (inCheck) {
+                    const diff = moveCount - targetMate;
+                    const prevBest = getTodayBestDiff();
+                    let recordMsg = '';
+                    if (prevBest === null || diff < prevBest) {
+                        localStorage.setItem(`qbk_mate_best_diff_${getTodayStr()}`, String(diff));
+                        recordMsg = '（🎉 今日ベスト更新！）';
+                    }
+                    updateTodayBestDisplay();
+                    const trapMsg = trapAttempts > 0 ? ` / 罠を${trapAttempts}回回避` : '';
+                    onGameEnded(`CHECKMATE！ ${moveCount}手（${formatGolfDiff(diff)} / 相手: ${opponent.label}${trapMsg}）${recordMsg}`, true);
+                } else {
+                    onGameEnded(`STALEMATE（引き分け）！ 相手（${opponent.label}）の罠にハマりました…`, false);
+                }
+                renderBoard();
+                return;
+            }
+
+            let bestMove = null;
+            let bestScore = -Infinity;
+            let choseStalemateTrap = false;
+
+            for (const m of bMoves) {
+                const next = clonePieces(pieces);
+                const bk = next.find(p => p.id === m.pieceId);
+                bk.r = m.r;
+                bk.c = m.c;
+                const nextLegal = getAllLegalMoves(next, 'b');
+                const nextCheck = isKingInCheck(next, 'b');
+                const isTrap = !nextCheck && nextLegal.length === 0;
+
+                const s = scoreBlackMove(pieces, next, opponent);
+                if (s > bestScore) {
+                    bestScore = s;
+                    bestMove = m;
+                    choseStalemateTrap = isTrap;
+                }
+            }
+
+            if (bestMove) {
+                const bk = pieces.find(p => p.id === bestMove.pieceId);
+                bk.r = bestMove.r;
+                bk.c = bestMove.c;
+                if (choseStalemateTrap) trapAttempts++;
+            }
+
+            const wMoves = getAllLegalMoves(pieces, 'w');
+            if (wMoves.length === 0) {
+                onGameEnded(`DRAW（相手: ${opponent.label}）`, false);
+            }
+        }
+
+        function handleCellTap(r, c) {
+            if (gameOver) return;
+
+            const clickedPiece = getPieceAt(pieces, r, c);
+
+            if (selectedId) {
+                const isValid = validMovesCache.some(m => m[0] === r && m[1] === c);
+                if (isValid) {
+                    historyStack.push({
+                        pieces: clonePieces(pieces),
+                        moveCount: moveCount,
+                        trapAttempts: trapAttempts
+                    });
+
+                    const moving = pieces.find(p => p.id === selectedId);
+                    moving.r = r;
+                    moving.c = c;
+                    moveCount++;
+
+                    selectedId = null;
+                    validMovesCache = [];
+
+                    executeBlackTurn();
+                    updatePressureDisplay();
+                    renderBoard();
+                    return;
+                }
+            }
+
+            if (clickedPiece && clickedPiece.color === 'w') {
+                selectedId = clickedPiece.id;
+                validMovesCache = getLegalMovesForPiece(pieces, clickedPiece);
+                renderBoard();
+            } else {
+                selectedId = null;
+                validMovesCache = [];
+                renderBoard();
+            }
+        }
+
+        function renderBoard() {
+            boardEl.innerHTML = '';
+            const dispPieces = (showingReview && historyStack.length > 0)
+                ? historyStack[historyStack.length - 1].pieces
+                : pieces;
+
+            const bk = dispPieces.find(p => p.type === 'K' && p.color === 'b');
+            const bkInCheck = bk && isKingInCheck(dispPieces, 'b');
+
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = `cell ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+
+                    const p = getPieceAt(dispPieces, r, c);
+                    if (p) {
+                        cell.textContent = pieceIcon(p.type, p.color);
+                        cell.classList.add(p.color === 'w' ? 'piece-white' : 'piece-black');
+                        if (!showingReview && p.id === selectedId) cell.classList.add('selected');
+                        if (p.type === 'K' && p.color === 'b' && bkInCheck) cell.classList.add('in-check');
+                    }
+
+                    if (!showingReview && showGuide && validMovesCache.some(m => m[0] === r && m[1] === c)) {
+                        cell.classList.add('valid-move');
+                    }
+
+                    if (showingReview && lastSuggestion) {
+                        if (r === lastSuggestion.fromR && c === lastSuggestion.fromC) cell.classList.add('rec-from');
+                        if (r === lastSuggestion.toR && c === lastSuggestion.toC) cell.classList.add('rec-to');
+                    }
+
+                    cell.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        handleCellTap(r, c);
+                    });
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        initCoordinates();
+        initGame(true);
+    </script>
+</body>
+</html>
